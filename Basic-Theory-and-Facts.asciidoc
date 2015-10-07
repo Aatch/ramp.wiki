@@ -1,0 +1,33 @@
+Arbitrary-precision arithmetic requires some basic theory to understand. This page aims to give you enough to get started with working on Ramp itself. It is not required to use the library, as these details are hidden from the user.
+
+There are also some facts that are generally useful for working on Ramp.
+
+== Notation & Conventions
+
+Before we start, I will explain some notation and conventions that will be used here and other pages. This is simply to make talking about these topics easier. When talking about numbers, a subscript will indicate the base the number is in, for example _1950~10~_ is in base-10 (decimal), while _A0B~16~_ is in base-16 (hexadecimal). If you don't understand what I mean by "base", don't worry, that will be explained shortly. If no base is shown, then it can be assumed to be 10.
+
+It is useful to talk about numbers as sequences of digits, they will be written as: _(x~n~, x~n-1~, ..., x~1~)~b~_, indicating an n-digit number in base _b_.
+
+== Number Base (AKA Radix)
+
+When we write down numbers, we are actually using a specific notation to represent that number. The numeral system we are most used to is called a "positional numeral system" due to it representing the magnitude of a digit by it's position in the number. Positional numeral systems require a "base", also known as a radix, to work from though. The most commonly used base is 10, also known decimal, however base-2 (binary), base-8 (octal) and base-16 (hexadecimal) are commonly used in programming.
+
+The number _1950~10~_ represents the result of _1 * 10^3^ + 9 * 10^2^ + 5 * 10^1^ + 0 x 10^0^_. Each digit in the number is multiplied by the base taken to the power of it's position in the digit. Note that for a given base _b_, each digit can take on _b_ values.
+
+Ramp uses a base dependent on the target platform. Specifically, it uses a base equal to the number of unique values you can store in a machine word. In practice this means that Ramp uses a base of 2^32 on a 32-bit platform and a base of 2^64 on a 64-bit platform, this base will be normally be noted as "B". To distinguish the incredibly large base Ramp uses from regular bases, Ramp uses the term "Limb" to refer to a single base-B digit.
+
+== Logarithm approximation
+
+Usefully, you can use the number of digits in a number in base-b to approximate the log~b~ of the number. Importantly, the number of digits, _n_ in a number _N_ is strictly greater than _log~b~(N)_. This can be shown be observing that _log~b~(b^n^) = n_, by definition, and that the largest number representable in an _n_-digits is _b^n^ - 1_. As _b^n^ > b^n^ - 1_, it follows that _log~b~(b^n^) > log~b~(b^n^ - 1) >= log~b~(N)_ and thus _n > log~b~(N)_. The approximation is also bounded by _n <= log~b~(N) + 1_, this can be shown by observing that the smallest number that requires _n_ digits is _b^n-1^_. Thus, _log~b~(b^n-1^) = n - 1_ and therefore _log~b~(b^n-1^) <= log~b~(N) -> n - 1 <= log~b~(N)_ and finally, _n <= log~b~(N) + 1_.
+
+== Size of Results
+
+For the primary arithmetic operations, the number of digits in the result can be approximated based on the number of digits in the inputs. These sizes are upper bounds, however, and the real result may be much smaller.
+
+**Addition**: Adding an _m_-digit number to an _n_-digit number will produce at most _max(m, n) + 1_ digits in the result. This is due to how numbers are represented in positional numeral systems: for any base, _b_, the largest value a single digit can represent is _b - 1_, thus when adding two digits together, the largest possible result is _2b - 2_. This no longer fits in a single digit, instead becoming _(1, b - 2)~b~_ (converting this back gives us _1 * b^1^ + (b - 2) * b^0^ = b + (b - 2) = 2b - 2_, or the answer we started with). Extending this out to multiple digits, we can see that adding two numbers by adding the matching digits plus the extra digit from the previous pair will produce a maximum value of _b - 1_ in that place and no more than _1_ in the next place.
+
+**Subtraction**: Assuming two natural numbers, then the result of subtracting an _m_-digit, *M*, number from an _n_-digit number, *N*, where *M* < *N*, will produce a result with at most _n_ digits. This is clear from the definition, as the result is positive, but must be smaller than *N* and therefore representable in _n_ or fewer digits.
+
+**Multiplication**: Multiplying an _m_-digit number by an _n_-digit number will produce at most _m + n_ digits in the result. This simplest way to show this is to use the number of digits in the number as an approximation to the log~b~ of the number. Using the identity that _log~b~(x * y) = log~b~(x) + log~b~(y)_ we can see that the maximum number of digits in the result is _m + n_.
+
+**Division**: Dividing an _m_-digit number, *M*, by an _n_-digit number, *N*, where *M* >= *N* produces a result with at most _(m - n) + 1_ digits. To see why, we can use the approximation of the log~b~ of the number and the identity _log~b~(x/y) = log~b~(x) - log~b~(y)_. As the number of digits is strictly greater than the log~b~ of the number, the approximation may under-estimate the number of digits. As the largest error comes from the error of _log~b~(*N*)_ being at it's maximum and the error of _log~b~(*M*)_ being at it's minimum, we can see that the maximum error of our approximation is less than or equal to 1. From above, the maximum of _approx(log~b~(*N*))_ is _log~b~(*N*) + 1_, while the minimum of _approx(log~b~(*M*))_ is _log~b~(*M*)_. Thus, the maximum error is _(log~b~(*M*) - log~b~(*N*)) - (log~b~(*M*) - log~b~(*N*) + 1)_ which simplifies to -1, so we need to add an extra 1 to our approximation to ensure that we never under-estimate the number of digits.
