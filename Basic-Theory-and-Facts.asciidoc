@@ -14,7 +14,7 @@ When we write down numbers, we are actually using a specific notation to represe
 
 The number _1950~10~_ represents the result of _1 * 10^3^ + 9 * 10^2^ + 5 * 10^1^ + 0 x 10^0^_. Each digit in the number is multiplied by the base taken to the power of it's position in the digit. Note that for a given base _b_, each digit can take on _b_ values.
 
-Ramp uses a base dependent on the target platform. Specifically, it uses a base equal to the number of unique values you can store in a machine word. In practice this means that Ramp uses a base of 2^32 on a 32-bit platform and a base of 2^64 on a 64-bit platform, this base will be normally be noted as "B". To distinguish the incredibly large base Ramp uses from regular bases, Ramp uses the term "Limb" to refer to a single base-B digit.
+Ramp uses a base dependent on the target platform. Specifically, it uses a base equal to the number of unique values you can store in a machine word. In practice this means that Ramp uses a base of 2^32^ on a 32-bit platform and a base of 2^64^ on a 64-bit platform, this base will be normally be noted as "B". To distinguish the incredibly large base Ramp uses from regular bases, Ramp uses the term "Limb" to refer to a single base-B digit.
 
 == Logarithm approximation
 
